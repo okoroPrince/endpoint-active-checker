@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS check_logs(
     conn.commit()
 
 def insert_endpoint(conn, name, url, expected_status = 200):
+
     cur = conn.execute("SELECT * FROM endpoints WHERE url = ?;", (url,))
     row = cur.fetchone()
 
@@ -55,3 +56,37 @@ WHERE id = ?
 """, (name, url, expected_status, row['id'],))
         print("endpoint updated")
     conn.commit()
+
+def update_endpoint(conn, endpoint_id, action, name = None, url = None, expected_status = None):
+    try:
+        exists = conn.execute("SELECT * FROM endpoints WHERE id = ?", (endpoint_id,)).fetchone()
+
+        if exists is not None:
+            if name is None: name = exists['name']
+            if url is None: url = exists['url']
+            if expected_status is None: expected_status = exists['expected_status']
+
+            if action == 'edit':
+                conn.execute("""
+    UPDATE endpoints 
+    SET name = ?,
+        url = ?,
+        expected_status = ?
+    WHERE id = ?;
+    """, (name, url, expected_status, endpoint_id,))
+                    
+            elif action == 'deactivate':
+                conn.execute("""
+    UPDATE endpoints
+    SET is_active = 0
+    WHERE id = ?
+    """, (endpoint_id,))
+            else:
+                print('incorrect value')
+        else:
+            print("Row not found")
+
+        conn.commit()
+        
+    except sqlite3.IntegrityError: 
+        print('URL must be unique')        
