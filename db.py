@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS endpoints(
 """)
     conn.execute("""
 CREATE TABLE IF NOT EXISTS check_logs(
-    id INT PRIMARY KEY,
+    id INTEGER PRIMARY KEY,
     endpoint_id INTEGER NOT NUll,
     FOREIGN KEY (endpoint_id) REFERENCES endpoints (id),
     status_code INT DEFAULT NULL,
@@ -87,6 +87,17 @@ def update_endpoint(conn, endpoint_id, action, name = None, url = None, expected
             print("Row not found")
 
         conn.commit()
-        
+
     except sqlite3.IntegrityError: 
         print('URL must be unique')        
+
+def get_active_endpoints(conn):
+    cur = conn.execute("SELECT * FROM endpoints WHERE is_active = 1").fetchall()
+    return cur
+
+def insert_check_log(conn, endpoint_id, is_up, status_code = None, latency_ms = None, error_message = None):
+    conn.execute("""
+INSERT INTO check_logs (is_up, endpoint_id, status_code, latency_ms, error_message)
+VALUES (?,?,?,?,?)
+""", (is_up, endpoint_id, status_code, latency_ms, error_message,))
+    conn.commit()
